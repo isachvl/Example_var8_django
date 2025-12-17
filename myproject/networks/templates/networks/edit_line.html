@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Редактировать линию</title>
+    {% load static %}
+    <link rel="stylesheet" href="{% static 'networks/style.css' %}">
+</head>
+<body>
+
+<h2>Редактирование линии ЛЭП</h2>
+
+<form method="post">
+    {% csrf_token %}
+    {{ form.as_p }}
+
+    <p>
+        Формат координат: JSON-массив точек вида<br>
+        <code>[[широта1, долгота1], [широта2, долгота2], ...]</code><br>
+        Пример: <code>[[55.75, 37.61], [55.80, 37.70]]</code>
+    </p>
+
+    <button type="submit">Сохранить изменения</button>
+</form>
+
+<a href="{% url 'map' %}">← Назад к карте</a>
+
+</body>
+</html>

@@ -9,99 +9,90 @@
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 </head>
 <body>
-<h2>Карта электросетей компании</h2>
 
-<p><a href="{% url 'add_line' %}">Добавить новую линию</a></p>
+<h1>Карта электросетей компании</h1>
+<a href="{% url 'add_line' %}" class="add-btn">Добавить линию</a>
 
-<label for="colorBy">Раскраска по:</label>
-<select id="colorBy">
-    <option value="voltage">Напряжение</option>
-    <option value="condition">Состояние</option>
-</select>
+<div class="controls">
+    <label>Раскраска по:</label>
+    <select id="colorMode">
+        <option value="voltage">Напряжение</option>
+        <option value="condition">Состояние</option>
+    </select>
+</div>
 
 <div id="map"></div>
+<div class="legend" id="legend"></div>
 
 <script>
 const map = L.map('map').setView([55.75, 37.61], 6);
-
 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    attribution: '© OpenStreetMap'
+    attribution: '&copy; OpenStreetMap'
 }).addTo(map);
 
-let layer;
+let powerLinesLayer;
 
 function getColor(feature) {
-    const mode = document.getElementById('colorBy').value;
-    if (mode === 'voltage') {
-        switch (feature.properties.voltage) {
-            case 500: return 'red';
-            case 220: return 'orange';
-            case 110: return 'green';
-        }
+    const mode = document.getElementById('colorMode').value;
+    if(mode === 'voltage'){
+        if(feature.properties.voltage <= 110) return 'green';
+        if(feature.properties.voltage <= 220) return 'orange';
+        return 'red';
     }
-    if (mode === 'condition') {
-        switch (feature.properties.condition) {
-            case 'bad': return 'red';
-            case 'warning': return 'orange';
-            case 'good': return 'green';
-        }
+    if(mode === 'condition'){
+        if(feature.properties.condition === 'good') return 'green';
+        if(feature.properties.condition === 'average') return 'orange';
+        return 'red';
     }
-    return 'blue';
 }
 
-function loadLines() {
-    if (layer) map.removeLayer(layer);
+function onEachFeature(feature, layer){
+    const p = feature.properties;
+    const popupContent = `
+        <b>${p.name}</b><br>
+        Напряжение: ${p.voltage} кВ<br>
+        Состояние: ${p.condition}<br>
+        Дата обслуживания: ${p.last_service}<br><br>
+        <a href="/edit/${p.id}/">
+            <button class="edit-btn">Редактировать</button>
+        </a>
+    `;
+    layer.bindPopup(popupContent);
+}
 
+function loadLines(){
     fetch('/api/powerlines/')
-        .then(res => res.json())
-        .then(data => {
-            layer = L.geoJSON(data, {
-                style: feature => ({
-                    color: getColor(feature),
-                    weight: 4
-                }),
-                onEachFeature: (feature, layer) => {
-                    layer.bindPopup(
-                        `<b>${feature.properties.name}</b><br>
-                        Напряжение: ${feature.properties.voltage} кВ<br>
-                        Состояние: ${feature.properties.condition}<br>
-                        Последнее ТО: ${feature.properties.last_service}`
-                    );
-                }
-            }).addTo(map);
-            updateLegend();
-        });
+    .then(r=>r.json())
+    .then(data=>{
+        if(powerLinesLayer){ map.removeLayer(powerLinesLayer); }
+        powerLinesLayer = L.geoJSON(data, {
+            style: f=>({color:getColor(f), weight:4}),
+            onEachFeature: onEachFeature
+        }).addTo(map);
+        updateLegend();
+    });
 }
 
-document.getElementById('colorBy').addEventListener('change', loadLines);
-loadLines();
-
-// Легенда
-const legend = L.control({position: 'bottomright'});
-legend.onAdd = function(map) {
-    const div = L.DomUtil.create('div', 'legend');
-    div.id = 'legend';
-    return div;
-};
-legend.addTo(map);
-
-function updateLegend() {
-    const mode = document.getElementById('colorBy').value;
-    const div = document.getElementById('legend');
-    let html = '<b>Легенда:</b><br>';
-
-    if (mode === 'voltage') {
-        html += '<i style="background: green"></i>110 кВ<br>';
-        html += '<i style="background: orange"></i>220 кВ<br>';
-        html += '<i style="background: red"></i>500 кВ<br>';
-    } else if (mode === 'condition') {
-        html += '<i style="background: green"></i>Хорошее<br>';
-        html += '<i style="background: orange"></i>Удовлетворительное<br>';
-        html += '<i style="background: red"></i>Плохое<br>';
+function updateLegend(){
+    const mode = document.getElementById('colorMode').value;
+    const legend = document.getElementById('legend');
+    if(mode==='voltage'){
+        legend.innerHTML = `
+        <b>Напряжение</b><br>
+        <span style="color:green">■</span> до 110 кВ<br>
+        <span style="color:orange">■</span> до 220 кВ<br>
+        <span style="color:red">■</span> выше 220 кВ`;
+    }else{
+        legend.innerHTML = `
+        <b>Состояние</b><br>
+        <span style="color:green">■</span> Хорошее<br>
+        <span style="color:orange">■</span> Среднее<br>
+        <span style="color:red">■</span> Плохое`;
     }
-
-    div.innerHTML = html;
 }
+
+document.getElementById('colorMode').addEventListener('change', loadLines);
+loadLines();
 </script>
 
 </body>
