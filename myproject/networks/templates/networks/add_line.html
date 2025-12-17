@@ -1,0 +1,66 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Добавить ЛЭП</title>
+    <link rel="stylesheet" href="{% static 'networks/style.css' %}">
+</head>
+<body>
+<h2>Добавить новую линию электропередачи</h2>
+
+<form method="post">
+    {% csrf_token %}
+
+    {{ form.non_field_errors }}
+
+    <label for="{{ form.name.id_for_label }}">{{ form.name.label }}</label>
+    {{ form.name }}
+    {% for error in form.name.errors %}
+        <div class="error">{{ error }}</div>
+    {% endfor %}
+
+    <label for="{{ form.voltage.id_for_label }}">{{ form.voltage.label }}</label>
+    {{ form.voltage }}
+    {% for error in form.voltage.errors %}
+        <div class="error">{{ error }}</div>
+    {% endfor %}
+
+    <label for="{{ form.condition.id_for_label }}">{{ form.condition.label }}</label>
+    {{ form.condition }}
+    {% for error in form.condition.errors %}
+        <div class="error">{{ error }}</div>
+    {% endfor %}
+
+    <label for="{{ form.last_service.id_for_label }}">{{ form.last_service.label }}</label>
+    {{ form.last_service }}
+    {% for error in form.last_service.errors %}
+        <div class="error">{{ error }}</div>
+    {% endfor %}
+
+    <label for="{{ form.coordinates.id_for_label }}">{{ form.coordinates.label }}</label>
+    {{ form.coordinates }}
+    <p class="hint">
+        Формат координат: JSON-массив точек вида<br>
+        <code>[[широта1, долгота1], [широта2, долгота2], ...]</code><br>
+        Пример: <code>[[55.75, 37.61], [55.80, 37.70]]</code>
+    </p>
+    {% for error in form.coordinates.errors %}
+        <div class="error">{{ error }}</div>
+    {% endfor %}
+
+    <button type="submit">Сохранить</button>
+</form>
+
+<p><a href="{% url 'map' %}">← Вернуться к карте</a></p>
+
+<style>
+.error {
+    color: red;
+    font-size: 0.9em;
+    margin-bottom: 10px;
+}
+</style>
+
+</body>
+</html>
